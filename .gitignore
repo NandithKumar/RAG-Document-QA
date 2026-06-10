@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+vectorstore/
+*.faiss
+*.pkl
+.DS_Store
+venv/
+/tmp/
