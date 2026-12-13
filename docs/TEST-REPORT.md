@@ -1,5 +1,9 @@
 # Verification report · 13 December 2026
 
+## Platform checks
+
+[Hosted run 49135991476](https://github.com/NandithKumar/RAG-Document-QA/actions/runs/49135991476) passed on Windows and Ubuntu at commit 261b824, including the Windows setup script. That run preceded the human-review command and two tests. The exact current status is visible in the branch checks. A hosted runner does not establish performance on a specific laptop.
+
 ## Local checks
 
 The combined check ran on Linux with CPython 3.11.18, Node 24.24.0, the locked dependencies and Chromium 140 via `CHROMIUM_PATH`. No keys, hosted calls, GPU or model downloads were used.
