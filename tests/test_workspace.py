@@ -94,3 +94,11 @@ def test_semantic_candidates_also_need_requested_contact(db):
 
     matches = Retriever(db).search("local", "Help desk email", semantic=Always())
     assert len(matches) == 1 and "@example.org" in matches[0]["body"]
+
+
+def test_compare_adjacent_heading_changes_separately(db):
+    a = add(db, "# Budget\nUSD 12\n\n# Contacts\nOwner: Jack", "rules.md")
+    b = add(db, "# Budget\nUSD 15\n\n# Contacts\nOwner: Alice", "rules.md")
+    changes = compare(*[db.preview("local", d["id"]) for d in (a, b)])
+    assert [x["numbers_changed"] for x in changes] == [True, False]
+    assert changes[1]["after"][0]["location"] == "Contacts"
