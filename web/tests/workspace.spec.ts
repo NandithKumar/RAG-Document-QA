@@ -94,3 +94,16 @@ test("workspace switch isolates history, unsupported query, dark theme", async (
   await page.getByLabel("Workspace", { exact: true }).selectOption("local");
   await expect(page.getByText("No supporting passage found.")).toHaveCount(0);
 });
+
+test("run the synthetic retrieval evaluation from Activity", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Activity", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Run evaluation", exact: true })
+    .click();
+  await expect(page.getByText("Recall@5", { exact: true })).toBeVisible();
+  await expect(page.getByText("89.3%", { exact: true })).toBeVisible();
+  await shot(page, "evaluation");
+});

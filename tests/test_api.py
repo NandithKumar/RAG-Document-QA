@@ -161,3 +161,14 @@ def test_provider_failure_and_invalid_citation_never_masquerade_as_answers(
         == "insufficient"
     )
     assert len(calls) == 5
+
+
+def test_builtin_evaluation_is_isolated_and_has_no_model_claim(client):
+    assert client.get("spaces/local/documents").json() == []
+    report = client.post("evaluation").json()
+    assert report["answerable"] == 28 and report["unsupported"] == 10
+    assert report["recall_at_5"] >= 25 / 28
+    assert report["unsupported_no_results"] >= 0.9
+    assert report["generated_citation_accuracy"] is None
+    assert client.get("spaces/local/documents").json() == []
+    assert client.get("spaces").json() == [{"id": "local", "name": "My library"}]
