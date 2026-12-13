@@ -19,14 +19,25 @@ def compare(before, after):
         if tag == "equal":
             continue
         old, new = before[i:j], after[x:y]
-        changes.append(
-            dict(
-                kind=tag,
-                before=old,
-                after=new,
-                numbers_changed=tag == "replace" and numbers(old) != numbers(new),
-            )
+        # Only align adjacent edits when headings make the pairing unambiguous.
+        locations = [p["location"] for p in old]
+        paired = (
+            tag == "replace"
+            and len(old) > 1
+            and len(set(locations)) == len(old)
+            and locations == [p["location"] for p in new]
         )
+        groups = [([a], [b]) for a, b in zip(old, new)] if paired else [(old, new)]
+        for left, right in groups:
+            changes.append(
+                dict(
+                    kind=tag,
+                    before=left,
+                    after=right,
+                    numbers_changed=tag == "replace"
+                    and numbers(left) != numbers(right),
+                )
+            )
     return changes
 
 
