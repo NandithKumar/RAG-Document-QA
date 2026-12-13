@@ -17,6 +17,12 @@ from src.library import Library
 from src.retriever import Retriever
 
 
+def seed(db: Library, data: dict):
+    for name, texts in data["documents"].items():
+        raw = "\n\n".join(texts).encode()
+        db.store("local", name, raw, DocumentLoader().parse(name, raw))
+
+
 def evaluate(model: str | None = None):
     data = json.loads(
         Path(__file__).with_name("cases.json").read_text(encoding="utf-8")
@@ -36,9 +42,7 @@ def evaluate(model: str | None = None):
     with TemporaryDirectory() as root:
         db = Library(Path(root) / "trial.db")
         start = perf_counter()
-        for name, texts in data["documents"].items():
-            raw = "\n\n".join(texts).encode()
-            db.store("local", name, raw, DocumentLoader().parse(name, raw))
+        seed(db, data)
         seconds = perf_counter() - start
         samples.append(rss())
         retriever = Retriever(db)
