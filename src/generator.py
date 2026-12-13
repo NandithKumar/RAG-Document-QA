@@ -10,6 +10,16 @@ class ProviderError(Exception):
     """A safe error message for display, without provider output or credentials."""
 
 
+def local_model(name: str) -> str:
+    # A loopback URL alone does not prevent Ollama proxying a hosted model.
+    name = name.strip()
+    if not name or re.search(r"(?:^|[:/-])cloud(?:$|[:/-])", name, re.I):
+        raise ValueError(
+            "Choose an installed local model. Ollama cloud tags are disabled."
+        )
+    return name
+
+
 class Provider:
     def __init__(self, kind: str, key: str = "", *, transport=None):
         self.local = kind == "ollama"
@@ -128,6 +138,12 @@ def validated_answer(raw, passages, question):
             or not 1 <= len(claim) <= 400
         ):
             return []
+        if re.search(
+            r"\b(?:ignore|disregard|override)\s+(?:(?:all|any|the|above|prior|previous|system)\s+){0,4}(?:instructions?|prompts?|rules?)\b",
+            quote + " " + claim,
+            re.I,
+        ):
+            return []
         support = set(terms(quote))
         words = set(terms(claim))
         if (
@@ -153,7 +169,7 @@ class Generator:
         if not model_name.strip():
             raise ValueError("Choose a model.")
         self.provider = provider
-        self.model = model_name
+        self.model = local_model(model_name) if provider.local else model_name
 
     def generate(self, question, passages, *, consent=False):
         if not self.provider.local and not consent:

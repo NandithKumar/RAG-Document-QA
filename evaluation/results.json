@@ -1,0 +1,37 @@
+{
+  "python": "3.11.18",
+  "system": "Linux",
+  "retrieval": "BM25 + lexical gate",
+  "documents": 5,
+  "passages": 25,
+  "answerable": 28,
+  "unsupported": 10,
+  "recall_at_5": 0.8929,
+  "precision_at_5": 0.1786,
+  "mrr": 0.8929,
+  "returned_source_count": 25,
+  "passage_locator_accuracy": 1,
+  "unsupported_no_results": 1,
+  "latency_ms_p50": 4.063,
+  "latency_ms_p95": 236.189,
+  "sampled_process_rss_mib": 30.12,
+  "index_seconds": 0.0228,
+  "documents_per_second": 218.98,
+  "non_first_or_false_positive": [
+    [
+      "Can I work from home?",
+      0
+    ],
+    [
+      "How many days until I get my money back?",
+      0
+    ],
+    [
+      "How long is the guarantee?",
+      0
+    ]
+  ],
+  "generated_citation_accuracy": null,
+  "answer_correctness": null,
+  "faithfulness": null
+}

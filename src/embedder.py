@@ -1,7 +1,7 @@
 """Optional Ollama-only embeddings. SQLite stores numeric arrays, never Python objects."""
 
 import struct, math, time
-from .generator import Provider, ProviderError
+from .generator import Provider, ProviderError, local_model
 
 
 def normalized(values):
@@ -19,7 +19,7 @@ def normalized(values):
 
 class Embedder:
     def __init__(self, model_name, *, transport=None, threshold=0.60):
-        self.model = model_name
+        self.model = local_model(model_name)
         self.client = Provider("ollama", transport=transport)
         self.threshold = threshold
 
