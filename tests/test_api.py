@@ -100,3 +100,64 @@ def test_bad_upload_and_validation(client):
         ).status_code
         == 413
     )
+
+
+def test_provider_failure_and_invalid_citation_never_masquerade_as_answers(
+    client, monkeypatch
+):
+    from src.generator import Provider, ProviderError
+    import json
+
+    root = "spaces/local"
+    assert client.post(
+        root + "/documents?name=terms.txt", content=b"Returns cost USD 25."
+    ).is_success
+    calls = []
+
+    def stub(self, path, data=None):
+        calls.append(path)
+        if path == "/models":
+            return {"data": [{"id": "test-chat"}]}
+        if path == "/embed":
+            raise ProviderError("Embedding service unavailable.")
+        assert path == "/chat/completions"
+        assert self.headers["Authorization"] == "Bearer temp"
+        assert "temp" not in json.dumps(data["messages"])
+        if len(calls) == 4:
+            raise ProviderError("Service busy.")
+        answer = {
+            "claims": [
+                {
+                    "ref": "S1" if len(calls) == 3 else "S2",
+                    "quote": "Returns cost USD 25.",
+                    "claim": "Returns cost USD 25.",
+                }
+            ]
+        }
+        return {"choices": [{"message": {"content": json.dumps(answer)}}]}
+
+    monkeypatch.setattr(Provider, "request", stub)
+    provider = {"provider": "openai", "key": "temp"}
+    assert client.post("models", json=provider).json() == ["test-chat"]
+    ask = {
+        **provider,
+        "question": "Returns cost?",
+        "model": "test-chat",
+        "consent": True,
+    }
+    out = client.post(root + "/ask", json={**ask, "embedding": "example"}).json()
+    assert "keyword search" in out["note"] and out["status"] == "generated"
+    assert out["claims"][0]["ref"] == out["sources"][0]["ref"]
+    fallback = client.post(root + "/ask", json=ask).json()
+    assert (
+        fallback["sources"]
+        and fallback["status"] == "evidence"
+        and not fallback["claims"]
+    )
+    unverified = client.post(root + "/ask", json=ask).json()
+    assert unverified["status"] == "unverified" and not unverified["claims"]
+    assert (
+        client.post(root + "/ask", json={**ask, "question": "Mars?"}).json()["status"]
+        == "insufficient"
+    )
+    assert len(calls) == 5

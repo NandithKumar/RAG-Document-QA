@@ -102,3 +102,14 @@ def test_compare_adjacent_heading_changes_separately(db):
     changes = compare(*[db.preview("local", d["id"]) for d in (a, b)])
     assert [x["numbers_changed"] for x in changes] == [True, False]
     assert changes[1]["after"][0]["location"] == "Contacts"
+
+
+def test_parallel_import_is_idempotent(db):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(add, db, "Identical content") for _ in range(4)]
+        results = [f.result() for f in futures]
+    assert sum(not r["duplicate"] for r in results) == 1
+    assert len({r["id"] for r in results}) == 1
+    assert len(db.list("local")) == 1
