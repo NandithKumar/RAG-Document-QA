@@ -10,7 +10,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-import psutil
 
 from src.document_loader import DocumentLoader
 from src.embedder import Embedder
@@ -22,10 +21,16 @@ def evaluate(model: str | None = None):
     data = json.loads(
         Path(__file__).with_name("cases.json").read_text(encoding="utf-8")
     )
-    process = psutil.Process()
+    try:
+        import psutil
+
+        process = psutil.Process()
+    except ImportError:
+        # The browser needs no development dependencies.
+        process = None
 
     def rss():
-        return process.memory_info().rss / 1048576
+        return process.memory_info().rss / 1048576 if process else None
 
     samples = [rss()]
     with TemporaryDirectory() as root:
@@ -90,7 +95,7 @@ def evaluate(model: str | None = None):
             "latency_ms_p95": round(
                 sorted(durations)[math.ceil(0.95 * len(durations)) - 1], 3
             ),
-            "sampled_process_rss_mib": round(max(samples), 2),
+            "sampled_process_rss_mib": round(max(samples), 2) if process else None,
             "index_seconds": round(seconds, 4),
             "documents_per_second": round(len(data["documents"]) / seconds, 2),
             "non_first_or_false_positive": misses,

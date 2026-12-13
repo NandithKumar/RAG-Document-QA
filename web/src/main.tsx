@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./theme.css";
+import { Evaluation } from "./Evaluation";
 import {
   api,
   examples,
@@ -1042,6 +1043,7 @@ function App() {
                       </div>
                     ))}
                   </div>
+                  <Evaluation />
                   <div className="row sub">
                     <h2>Recent searches</h2>
                     {!!history.length && (

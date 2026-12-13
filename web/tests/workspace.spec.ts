@@ -100,10 +100,16 @@ test("run the synthetic retrieval evaluation from Activity", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Activity", exact: true }).click();
+  const response = page.waitForResponse((r) =>
+    r.url().endsWith("/api/v1/evaluation"),
+  );
   await page
     .getByRole("button", { name: "Run evaluation", exact: true })
     .click();
   await expect(page.getByText("Recall@5", { exact: true })).toBeVisible();
-  await expect(page.getByText("89.3%", { exact: true })).toBeVisible();
+  const measured = (await (await response).json()).recall_at_5;
+  await expect(
+    page.getByText((measured * 100).toFixed(1) + "%", { exact: true }).first(),
+  ).toBeVisible();
   await shot(page, "evaluation");
 });

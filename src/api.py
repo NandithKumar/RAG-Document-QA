@@ -208,6 +208,17 @@ def create_app(path: Path):
             raise ValueError("Choose two different versions.")
         return compare(db.preview(ws, left), db.preview(ws, right))
 
+    @api.post(base + "/evaluation")
+    def evaluation():
+        from evaluation.run import evaluate
+
+        if not queries.acquire(False):
+            raise HTTPException(429, "Two queries are already running.")
+        try:
+            return evaluate()
+        finally:
+            queries.release()
+
     @api.post(base + "/models")
     def models(form: Connection):
         return Provider(form.provider, form.key.get_secret_value()).models()
