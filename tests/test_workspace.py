@@ -70,3 +70,27 @@ def test_export_quotes_and_formula(db):
     assert {x["value"] for x in fields} == {"USD 1,200.00", "Alice", "2026-12-12"}
     assert all(x["value"] in x["quote"] for x in fields)
     assert "'=file" in csv_bytes(fields).decode("utf-8-sig")
+
+
+def test_inflections_but_preserve_specific_constraints(db):
+    add(
+        db,
+        "Store paint in the shed.\n\nService hours are on Saturday.\n\nModel A217 requires a license.",
+    )
+    search = Retriever(db).search
+    assert search("local", "Where should paint be stored?")
+    assert search("local", "Service hours on Saturdays?")
+    assert not search("local", "Service hours on Sundays?")
+    assert not search("local", "Service hours email?")
+    assert not search("local", "Model A218 requires a license?")
+
+
+def test_semantic_candidates_also_need_requested_contact(db):
+    add(db, "Help desk opens today.\n\nHelp desk contact is team@example.org.")
+
+    class Always:
+        def rank(self, library, ws, doc, query):
+            return library.candidates(ws, doc)
+
+    matches = Retriever(db).search("local", "Help desk email", semantic=Always())
+    assert len(matches) == 1 and "@example.org" in matches[0]["body"]
