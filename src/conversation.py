@@ -1,28 +1,25 @@
-"""
-conversation.py — Multi-turn conversation history manager
-Author: Paladugu Nandith Kumar
-"""
+"""Bounded short-term context for follow-up questions."""
 
-from typing import List, Dict
+from collections import deque
 
 
 class ConversationHistory:
     def __init__(self, max_turns: int = 6):
-        self.messages: List[Dict] = []
+        if not 1 <= max_turns <= 20:
+            raise ValueError("Use 1 to 20 turns")
         self.max_turns = max_turns
+        self.messages = deque(maxlen=2 * max_turns)
 
     def add(self, role: str, content: str):
-        self.messages.append({"role": role, "content": content})
+        if role not in {"user", "assistant"}:
+            raise ValueError("Unknown role")
+        self.messages.append({"role": role, "content": content[:2000]})
 
     def format(self) -> str:
-        recent = self.messages[-(self.max_turns * 2):]
-        if not recent:
-            return "No previous messages."
-        lines = []
-        for m in recent:
-            label = "User" if m["role"] == "user" else "Assistant"
-            lines.append(f"{label}: {m['content']}")
-        return "\n".join(lines)
+        return (
+            "\n".join(f"{m['role'].title()}: {m['content']}" for m in self.messages)
+            or "No previous messages."
+        )
 
     def clear(self):
-        self.messages = []
+        self.messages.clear()
